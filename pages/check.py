@@ -21,6 +21,19 @@ class Links(HTMLParser):
 
 missing = Counter()
 pages = list(root.rglob('*.html'))
+scripts = list(root.rglob('*.js')) + list(root.rglob('*.mjs'))
+if scripts:
+    raise SystemExit(f'Unexpected JavaScript upload files: {scripts}')
+files = list(root.rglob('*'))
+files = [file for file in files if file.is_file()]
+if len(files) > 1000:
+    raise SystemExit(f'Dashboard upload limit exceeded: {len(files)} files')
+oversized = [file for file in files if file.stat().st_size > 25 * 1024 * 1024]
+if oversized:
+    raise SystemExit(f'Cloudflare asset size limit exceeded: {oversized}')
+garden = (root / 'community/gardentimer/index.html').read_text(encoding='utf-8')
+if '<script type="module">' not in garden or 'function deadlineFor(' not in garden:
+    raise SystemExit('Garden timer script was not embedded')
 for page in pages:
     parser = Links()
     parser.feed(page.read_text(encoding='utf-8', errors='replace'))
@@ -36,7 +49,7 @@ for page in pages:
         if not target.is_file() and not (target / 'index.html').is_file():
             missing[(page.relative_to(root).as_posix(), url)] += 1
 
-print(f'{len(pages)} HTML pages; {sum(missing.values())} missing local references')
+print(f'{len(pages)} HTML pages; {len(files)} total files; {sum(missing.values())} missing local references')
 for (page, url), count in missing.most_common(50):
     print(f'{page}: {url} ({count})')
 if missing:

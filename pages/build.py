@@ -109,15 +109,16 @@ def plain_html(raw):
 
 
 def layout(title, active, body, description=""):
+    site_script = (ROOT / "pages/site.js").read_text(encoding="utf-8")
     nav = [("Home", "/"), ("Music", "/music/"), ("News", "/news/"),
            ("Guides", "/guides/"), ("Garden timer", "/community/gardentimer/"),
            ("Patches", "/patch/"), ("Help", "/help/")]
     links = "".join(f'<a href="{url}"' + (' aria-current="page"' if label == active else "") + f'>{label}</a>' for label, url in nav)
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{esc(description or 'Read-only Audifan music, news and guides archive')}"><title>{esc(title)} · Audifan archive</title>
-<link rel="icon" href="/static/img/favicon.ico"><link rel="stylesheet" href="/site.css"><script src="/site.js" defer></script></head>
+<link rel="icon" href="/static/img/favicon.ico"><link rel="stylesheet" href="/site.css"></head>
 <body><a class="skip" href="#main">Skip to content</a><header><div class="header-inner"><a href="/" class="brand"><img src="/static/img/logo_new.png" alt="Audifan.net"></a>
-<nav aria-label="Main navigation">{links}</nav></div></header><main id="main" class="container">{body}</main>
+<nav aria-label="Main navigation">{links}</nav></div></header><main id="main" class="container">{body}</main><script>{site_script}</script>
 <footer><div class="container">Independent archive of Audifan.net content about Audition Online Dance Battle. Not affiliated with Redbana. <span>Content snapshot: 2018.</span></div></footer></body></html>'''
 
 
@@ -146,6 +147,19 @@ def clean_missing_links():
         page.write_text(content, encoding='utf-8')
 
 
+def prune_unused_images():
+    """Keep the direct upload below 1,000 files without dropping displayed art."""
+    referenced = set()
+    for page in OUT.rglob('*.html'):
+        source = page.read_text(encoding='utf-8')
+        for path in re.findall(r'(?:src|href)="(/static/img/[^"?#]+)', source):
+            referenced.add(html.unescape(path).lstrip('/'))
+    image_root = OUT / 'static/img'
+    for image in image_root.rglob('*'):
+        if image.is_file() and image.relative_to(OUT).as_posix() not in referenced:
+            image.unlink()
+
+
 def guide_body(name):
     return template_body(f"guides/{name}")
 
@@ -170,7 +184,7 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for name in ("site.css", "site.js", "garden-timer.js"):
+    for name in ("site.css",):
         shutil.copy2(ROOT / "pages" / name, OUT / name)
     shutil.copytree(ROOT / "public_html/static/img", OUT / "static/img",
                     ignore=shutil.ignore_patterns("profilepictures", "questsubmissions"))
@@ -217,13 +231,14 @@ def main():
     news_page = f'<div class="eyebrow">News archive</div><h1>News & updates</h1><p class="intro">Historical posts from the 2018 snapshot.</p><label class="search-label">Search news<input id="news-search" type="search" placeholder="Title or category"></label><ul class="news-list panel" id="news-list">{"".join(news_rows)}</ul>'
     write("/news/", layout("News", "News", news_page))
 
-    garden = '''<div class="eyebrow">Browser-only tool</div><h1>Couple Garden Timers</h1>
+    garden_script = (ROOT / 'pages/garden-timer.js').read_text(encoding='utf-8').replace('export function ', 'function ')
+    garden = f'''<div class="eyebrow">Browser-only tool</div><h1>Couple Garden Timers</h1>
 <p class="intro">Start each countdown after you finish the action in Audition. Timers are saved in this browser on this device. Keep this page open for desktop alerts.</p>
 <div class="garden-toolbar"><div><strong>Approximate Audition time</strong><div id="audition-time" aria-live="off">--:--:--</div></div>
 <label class="notification-option"><input id="garden-notifications" type="checkbox"> Desktop notifications</label>
 <button id="add-garden" type="button">Add garden</button></div>
 <p id="garden-status" class="garden-status" role="status"></p><div id="garden-list"></div>
-<script type="module" src="/garden-timer.js"></script>'''
+<script type="module">{garden_script}</script>'''
     write("/community/gardentimer/", layout("Couple Garden Timers", "Garden timer", garden))
 
     guides = [("licenses", "License guide", "Level, score, and reward requirements."),
@@ -309,6 +324,7 @@ def main():
     (OUT / "_headers").write_text("/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n", encoding="utf-8")
     (OUT / "404.html").write_text(layout("Not found", "", '<div class="eyebrow">404</div><h1>Page not found</h1><p class="intro">This archive only includes public read-only content. <a href="/">Go home</a>.</p>'), encoding="utf-8")
     clean_missing_links()
+    prune_unused_images()
 
 
 if __name__ == "__main__":

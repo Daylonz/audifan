@@ -9,6 +9,7 @@ python3 pages/build.py
 ```
 
 Open `dist/index.html` through a local static server to preview routes and assets. The generated `dist/` directory is ignored by Git.
+The build embeds the small browser scripts in HTML so `dist/` contains no `.js` or `.mjs` files. It also leaves out images that no generated page references, keeping the upload below Cloudflare Pages' 1,000-file drag-and-drop limit. Song search and the garden timer remain interactive.
 
 ## Cloudflare Pages
 
