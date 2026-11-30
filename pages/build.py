@@ -170,7 +170,7 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
-    for name in ("site.css", "site.js", "garden-timer.mjs"):
+    for name in ("site.css", "site.js", "garden-timer.js"):
         shutil.copy2(ROOT / "pages" / name, OUT / name)
     shutil.copytree(ROOT / "public_html/static/img", OUT / "static/img",
                     ignore=shutil.ignore_patterns("profilepictures", "questsubmissions"))
@@ -223,7 +223,7 @@ def main():
 <label class="notification-option"><input id="garden-notifications" type="checkbox"> Desktop notifications</label>
 <button id="add-garden" type="button">Add garden</button></div>
 <p id="garden-status" class="garden-status" role="status"></p><div id="garden-list"></div>
-<script type="module" src="/garden-timer.mjs"></script>'''
+<script type="module" src="/garden-timer.js"></script>'''
     write("/community/gardentimer/", layout("Couple Garden Timers", "Garden timer", garden))
 
     guides = [("licenses", "License guide", "Level, score, and reward requirements."),
