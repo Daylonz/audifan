@@ -6,3 +6,4 @@ _dailyuserlogs/
 nbproject/
 audifan/logs/*
 /public_html/static/files/questarchives/
+/dist/
