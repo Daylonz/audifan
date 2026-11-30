@@ -1,6 +1,6 @@
 # Audifan static archive
 
-This fork includes a read-only Cloudflare Pages version of the public Audifan.net content. The Pages build exports song and news records from the committed `data.sql` snapshot and keeps selected static guides and images. It has no PHP runtime, login, account actions, or database connection.
+This fork includes a Cloudflare Pages version of the public Audifan.net archive. The build exports public song, news, story, and license records from the committed `data.sql` snapshot and preserves the original Nexon list, public guides, help articles, dated patch entries, and images. The Couple Garden Timer runs in the browser and saves timers on that device. The deployed site has no PHP runtime, login, account actions, or database connection.
 
 ## Build locally
 
@@ -16,4 +16,6 @@ Connect this repository to a Cloudflare Pages project. Set the production branch
 
 The source PHP application remains in the repository as an archive; Cloudflare Pages does not execute it. The build reads `data.sql` at build time and writes public records into static HTML. Account data and private tables are never exported. News and music reflect the 2018 snapshot and will not update unless their source files change and the site is rebuilt.
 
-Static output includes Home, Music, News and article pages, Guides (License, Time Box, Couple Shop), Patch History, a 404 page, and the original public images. Account, community, store, ticket, upload, and other database driven features are left out of navigation and output.
+Static output includes Home, Music and the Nexon list, News and article pages, guides (including four Story episodes), Help articles, the full dated Patch Archive, the Couple Garden Timer, a 404 page, and public images. The garden timers use browser storage; desktop notifications work while the page is open. Account, community profiles and boards, store, ticket, upload, and other server dependent features cannot function as static files and are omitted. Historical links to those features are displayed as plain text.
+
+Run `python3 pages/check.py` after building to check local links and assets.
